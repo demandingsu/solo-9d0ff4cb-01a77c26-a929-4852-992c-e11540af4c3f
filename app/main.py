@@ -6,7 +6,11 @@ from decimal import Decimal
 from fastapi import FastAPI
 
 from .schemas import AwardRow, GradeRequest, GradeResponse
-from .solver import Point, solve
+from .solver import Point
+from .staging import StagedGrader
+
+# 进程级暂存器：按候选行集合复用组合判定，重启后无状态（不做持久化）。
+grader = StagedGrader()
 
 app = FastAPI(
     title="证明题过程分核定",
@@ -49,7 +53,7 @@ def grade(req: GradeRequest) -> GradeResponse:
         )
         for p in req.points
     ]
-    result = solve(points)
+    result = grader.grade(points)
 
     labels = [p.label or f"P{i}" for i, p in enumerate(req.points, start=1)]
     review_set = set(result.review_points)
